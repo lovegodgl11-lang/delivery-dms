@@ -51,6 +51,8 @@
       .dashboard-header h1 { font-size: 1.75rem; }
       .btn-logout { padding: 0.5rem 1rem; background-color: #f3f4f6; color: var(--text-color); width: auto; border: 1px solid var(--border-color); }
       .error-message { color: var(--danger-color); text-align: center; margin-bottom: 1rem; }
+      .link { color:var(--primary-color); cursor:pointer; font-weight:500; text-decoration: none; }
+      .link:hover { text-decoration: underline; }
       
       .nav-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
       .nav-tab { flex: 1; padding: 0.75rem; font-weight: 600; text-align: center; background-color: var(--card-background); border: 1px solid var(--border-color); border-radius: var(--border-radius); cursor: pointer; }
@@ -93,21 +95,21 @@
                 <p id="auth-subtitle">Welcome! Please sign in to view deliveries.</p>
                 <form id="auth-form">
                     <p id="auth-error" class="error-message" style="display: none;"></p>
-                    <div class="form-group"><label for="auth-email">Email</label><input type="email" id="auth-email" name="email" required=""></div>
-                    <div class="form-group"><label for="auth-password">Password</label><input type="password" id="auth-password" name="password" minlength="6" required=""></div>
+                    <div class="form-group"><label for="auth-mobile">Mobile Number</label><input type="tel" id="auth-mobile" name="mobile" required=""></div>
                     <button type="submit" id="auth-button" class="btn btn-primary" style="margin-top: 1rem;">Sign In</button>
                 </form>
                  <p style="text-align: center; margin-top: 1.5rem;">
-                    <span id="auth-toggle-text">First time here? </span>
-                    <span id="auth-toggle-link" style="color:var(--primary-color); cursor:pointer; font-weight:500;">Create Account</span>
+                    <span id="auth-toggle-text">Don't have an account? </span>
+                    <span class="link" id="auth-toggle-link">Sign Up</span>
                 </p>
+                <p style="text-align: center; margin-top: 1rem;"><a href="https://lovegodgl11-lang.github.io/startup-page-dms/" class="link" target="_top">Back to Home</a></p>
             </div>
         </div>
         
         <div id="dashboard-page" class="page">
             <div class="dashboard-container">
                 <div class="dashboard-header">
-                    <h1 id="delivery-welcome-header">Welcome, Delivery Partner!</h1>
+                    <h1 id="delivery-welcome-header">Welcome, Delivery Partner! <a href="https://lovegodgl11-lang.github.io/startup-page-dms/" class="link" style="font-size: 0.9rem; font-weight: 500;" target="_top">(home)</a></h1>
                     <button id="delivery-logout-button" class="btn btn-logout">Logout</button>
                 </div>
                 
@@ -127,8 +129,7 @@
 
 <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
-    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js';
-    import { getFirestore, doc, getDoc, updateDoc, collection, query, where, onSnapshot, runTransaction, serverTimestamp, getDocs } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
+    import { getFirestore, doc, getDoc, updateDoc, collection, query, where, onSnapshot, runTransaction, serverTimestamp, getDocs, addDoc } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
 
     const firebaseConfig = {
       apiKey: "AIzaSyA2yF3_AdR-GFhkJudVQn5nMj2tjq7uRsA",
@@ -142,7 +143,6 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
     const db = getFirestore(app);
     let currentUser = null;
     let availableUnsubscribe = null;
@@ -152,60 +152,64 @@
     const pages = document.querySelectorAll('.page');
     const showPage = (pageId) => pages.forEach(p => p.classList.toggle('active', p.id === pageId));
     
-    onAuthStateChanged(auth, async (user) => {
-        try {
-            if (availableUnsubscribe) availableUnsubscribe();
-            if (myDeliveriesUnsubscribe) myDeliveriesUnsubscribe();
+    const setupUserSession = (userData) => {
+        if (availableUnsubscribe) availableUnsubscribe();
+        if (myDeliveriesUnsubscribe) myDeliveriesUnsubscribe();
+        
+        currentUser = userData;
+        document.getElementById('delivery-welcome-header').textContent = `Welcome, ${currentUser.name}!`;
+        showPage('dashboard-page');
+        listenForDeliveries();
+    };
 
-            if (user) {
-                const q = query(collection(db, "deliveryBoys"), where("email", "==", user.email));
-                const querySnapshot = await getDocs(q);
-                
-                if (!querySnapshot.empty) {
-                    currentUser = { id: querySnapshot.docs[0].id, ...querySnapshot.docs[0].data() };
-                    document.getElementById('delivery-welcome-header').textContent = `Welcome, ${currentUser.name}!`;
-                    showPage('dashboard-page');
-                    listenForDeliveries();
+    const handleLogout = () => {
+        if (availableUnsubscribe) availableUnsubscribe();
+        if (myDeliveriesUnsubscribe) myDeliveriesUnsubscribe();
+        sessionStorage.removeItem('dms-delivery-id');
+        currentUser = null;
+        showPage('auth-page');
+    };
+    
+    const checkAuth = async () => {
+        const deliveryId = sessionStorage.getItem('dms-delivery-id');
+        if (deliveryId) {
+            try {
+                const docRef = doc(db, 'deliveryBoys', deliveryId);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    setupUserSession({ id: docSnap.id, ...docSnap.data() });
                 } else {
-                    await signOut(auth); // Sign out if no matching delivery boy is found
+                    handleLogout();
                 }
-            } else {
-                currentUser = null;
-                showPage('auth-page');
+            } catch (error) {
+                console.error("Auth check failed:", error);
+                handleLogout();
             }
-        } catch (error) {
-            console.error("Critical error during auth state change:", error);
-            if (auth.currentUser) {
-                await signOut(auth).catch(e => console.error("Sign out failed:", e));
-            }
+        } else {
             showPage('auth-page');
         }
-    });
+    };
 
-    document.getElementById('delivery-logout-button').addEventListener('click', () => signOut(auth));
-
-    const authForm = document.getElementById('auth-form');
-    const authToggleLink = document.getElementById('auth-toggle-link');
+    document.getElementById('delivery-logout-button').addEventListener('click', handleLogout);
 
     const toggleAuthMode = () => {
         isLogin = !isLogin;
-        const errorEl = document.getElementById('auth-error');
-        errorEl.style.display = 'none';
-        authForm.reset();
-
-        document.getElementById('auth-title').textContent = isLogin ? 'Delivery Login' : 'Create Your Account';
-        document.getElementById('auth-subtitle').textContent = isLogin ? 'Welcome! Please sign in to view deliveries.' : 'Set a password for the email registered by your admin.';
+        const form = document.getElementById('auth-form');
+        document.getElementById('auth-title').textContent = isLogin ? 'Delivery Login' : 'Delivery Signup';
+        document.getElementById('auth-subtitle').textContent = isLogin ? 'Welcome! Please sign in to view deliveries.' : 'Create your account to start delivering.';
         document.getElementById('auth-button').textContent = isLogin ? 'Sign In' : 'Create Account';
-        document.getElementById('auth-toggle-text').textContent = isLogin ? "First time here? " : "Already have an account? ";
-        authToggleLink.textContent = isLogin ? 'Create Account' : 'Sign In';
+        document.getElementById('auth-toggle-text').textContent = isLogin ? "Don't have an account? " : "Already have an account? ";
+        document.getElementById('auth-toggle-link').textContent = isLogin ? 'Sign Up' : 'Sign In';
+        document.getElementById('auth-error').style.display = 'none';
+        form.reset();
     };
 
-    authToggleLink.addEventListener('click', toggleAuthMode);
+    document.getElementById('auth-toggle-link').addEventListener('click', toggleAuthMode);
 
+    const authForm = document.getElementById('auth-form');
     authForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const email = e.target.email.value;
-        const password = e.target.password.value;
+        const { mobile } = e.target.elements;
         const errorEl = document.getElementById('auth-error');
         const submitBtn = document.getElementById('auth-button');
         errorEl.style.display = 'none';
@@ -213,24 +217,36 @@
 
         try {
             if (isLogin) {
-                await signInWithEmailAndPassword(auth, email, password);
-            } else { // Signup logic
-                const q = query(collection(db, "deliveryBoys"), where("email", "==", email));
+                // Fixed: Login with mobile only
+                const q = query(collection(db, "deliveryBoys"), where("mobile", "==", mobile.value.trim()));
                 const snapshot = await getDocs(q);
-                if (snapshot.empty) {
-                    throw new Error("Your email is not registered by an admin.");
-                }
+                if (snapshot.empty) throw new Error("Invalid mobile number. Please check and try again.");
                 
-                const deliveryBoyDoc = snapshot.docs[0];
-                if (deliveryBoyDoc.data().authUid) {
-                    throw new Error("This account has already been created. Please log in instead.");
-                }
-
-                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const userDoc = snapshot.docs[0];
+                sessionStorage.setItem('dms-delivery-id', userDoc.id);
+                setupUserSession({ id: userDoc.id, ...userDoc.data() });
+            } else { // Signup
+                const mobileValue = mobile.value.trim();
+                const q = query(collection(db, 'deliveryBoys'), where('mobile', '==', mobileValue));
+                const snapshot = await getDocs(q);
+                if (!snapshot.empty) throw new Error("A delivery partner with this mobile number already exists.");
                 
-                await updateDoc(doc(db, "deliveryBoys", deliveryBoyDoc.id), {
-                    authUid: userCredential.user.uid
+                // For signup, we still need name and email
+                const name = prompt("Enter your full name:");
+                if (!name) throw new Error("Name is required for signup.");
+                
+                const email = prompt("Enter your email:");
+                if (!email) throw new Error("Email is required for signup.");
+                
+                await addDoc(collection(db, 'deliveryBoys'), {
+                    name: name.trim(),
+                    mobile: mobileValue,
+                    email: email.trim(),
+                    status: 'active',
+                    createdAt: serverTimestamp()
                 });
+                alert("Account created successfully! Please log in.");
+                toggleAuthMode();
             }
         } catch (error) {
             errorEl.textContent = error.message;
@@ -239,7 +255,6 @@
             submitBtn.disabled = false;
         }
     });
-
 
     const listenForDeliveries = () => {
         // Listen for available jobs
@@ -250,7 +265,10 @@
         });
 
         // Listen for my jobs
-        const myDeliveriesQuery = query(collection(db, "orders"), where("deliveryInfo.deliveryBoyId", "==", currentUser.id), where("deliveryInfo.status", "in", ["accepted", "picked_up"]));
+        const myDeliveriesQuery = query(collection(db, "orders"), 
+            where("deliveryInfo.deliveryBoyId", "==", currentUser.id), 
+            where("deliveryInfo.status", "in", ["accepted", "picked_up"])
+        );
         myDeliveriesUnsubscribe = onSnapshot(myDeliveriesQuery, (snapshot) => {
             const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
             renderDeliveries(orders, 'my-deliveries-list');
@@ -348,6 +366,8 @@
         });
     });
 
+    checkAuth();
 </script>
+
 
 <script src="./script.js"></script></body></html>
