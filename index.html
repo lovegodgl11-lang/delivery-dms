@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Untitled Project</title><meta name="title" content="Untitled Project"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Panel - Dump Money Solution</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --primary-color: #0d9488; --primary-hover: #0f766e; --secondary-color: #f0fdfa;
+        --text-color: #111827; --text-light: #6b7280; --border-color: #d1d5db;
+        --background-color: #f9fafb; --card-background: #ffffff; --danger-color: #ef4444;
+        --success-color: #22c55e; --warning-color: #f59e0b; --font-family: 'Inter', sans-serif;
+        --border-radius: 0.5rem; --box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: var(--font-family); background-color: var(--background-color); color: var(--text-color);
+        display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 1rem;
+      }
+      #root { width: 100%; max-width: 800px; }
+      .container { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+      .page { display: none; width: 100%; }
+      .page.active { display: block; }
+
+      .auth-card {
+        background-color: var(--card-background); border-radius: var(--border-radius); box-shadow: var(--box-shadow);
+        padding: 2.5rem; width: 100%; max-width: 400px; border: 1px solid var(--border-color); margin: 0 auto;
+      }
+      .auth-card h1 { font-size: 1.75rem; text-align: center; margin-bottom: 0.5rem; }
+      .auth-card p { text-align: center; color: var(--text-light); margin-bottom: 2rem; }
+      .form-group { margin-bottom: 1.25rem; }
+      .form-group label { display: block; font-weight: 500; margin-bottom: 0.5rem; font-size: 0.875rem; }
+      .form-group input { width: 100%; padding: 0.75rem 1rem; border-radius: var(--border-radius); border: 1px solid var(--border-color); font-size: 1rem; }
+      .btn {
+        width: 100%; padding: 0.875rem 1rem; border: none; border-radius: var(--border-radius); font-size: 1rem;
+        font-weight: 600; cursor: pointer; transition: background-color 0.2s; display: flex; justify-content: center; align-items: center; gap: 0.5rem;
+      }
+      .btn-primary { background-color: var(--primary-color); color: white; }
+      .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+      .btn:disabled { background-color: #9ca3af; cursor: not-allowed; }
+      
+      .dashboard-container { width: 100%; }
+      .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1.5rem;}
+      .dashboard-header h1 { font-size: 1.75rem; }
+      .btn-logout { padding: 0.5rem 1rem; background-color: #f3f4f6; color: var(--text-color); width: auto; border: 1px solid var(--border-color); }
+      .error-message { color: var(--danger-color); text-align: center; margin-bottom: 1rem; }
+      
+      .nav-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+      .nav-tab { flex: 1; padding: 0.75rem; font-weight: 600; text-align: center; background-color: var(--card-background); border: 1px solid var(--border-color); border-radius: var(--border-radius); cursor: pointer; }
+      .nav-tab.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+      
+      .delivery-list { display: flex; flex-direction: column; gap: 1rem; }
+      .delivery-card {
+        background-color: var(--card-background); border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow); border: 1px solid var(--border-color); padding: 1.25rem;
+      }
+      .delivery-card h3 { font-size: 1.1rem; margin-bottom: 0.75rem; }
+      .delivery-info { display: grid; grid-template-columns: 1fr; gap: 0.75rem; font-size: 0.9rem; }
+      .info-row { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--text-light); }
+      .info-row span:first-child { font-weight: 600; color: var(--text-color); min-width: 80px;}
+      .delivery-actions { margin-top: 1.25rem; display: flex; gap: 0.75rem; }
+      .delivery-actions .btn { width: auto; flex-grow: 1; }
+      .status-badge {
+          display: inline-block; padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600;
+          border-radius: 999px; text-transform: uppercase;
+      }
+      .status-picked_up { background-color: #fef9c3; color: #854d0e; }
+      .status-accepted { background-color: #dbeafe; color: #1e40af; }
+      .empty-state { text-align: center; padding: 3rem; background-color: var(--card-background); border-radius: var(--border-radius); border: 1px dashed var(--border-color); }
+      
+      @media (max-width: 640px) {
+        body { padding: 0.5rem; }
+        .auth-card { padding: 1.5rem; }
+        .dashboard-header { flex-direction: column; align-items: flex-start; }
+      }
+    </style>
+
+
+<div id="root">
+    <div class="container">
+        <div id="loading-page" class="page active"><p>Loading...</p></div>
+
+        <div id="auth-page" class="page">
+             <div class="auth-card">
+                <h1 id="auth-title">Delivery Login</h1>
+                <p id="auth-subtitle">Welcome! Please sign in to view deliveries.</p>
+                <form id="auth-form">
+                    <p id="auth-error" class="error-message" style="display: none;"></p>
+                    <div class="form-group"><label for="auth-email">Email</label><input type="email" id="auth-email" name="email" required=""></div>
+                    <div class="form-group"><label for="auth-password">Password</label><input type="password" id="auth-password" name="password" minlength="6" required=""></div>
+                    <button type="submit" id="auth-button" class="btn btn-primary" style="margin-top: 1rem;">Sign In</button>
+                </form>
+                 <p style="text-align: center; margin-top: 1.5rem;">
+                    <span id="auth-toggle-text">First time here? </span>
+                    <span id="auth-toggle-link" style="color:var(--primary-color); cursor:pointer; font-weight:500;">Create Account</span>
+                </p>
+            </div>
+        </div>
+        
+        <div id="dashboard-page" class="page">
+            <div class="dashboard-container">
+                <div class="dashboard-header">
+                    <h1 id="delivery-welcome-header">Welcome, Delivery Partner!</h1>
+                    <button id="delivery-logout-button" class="btn btn-logout">Logout</button>
+                </div>
+                
+                <div class="nav-tabs">
+                    <div class="nav-tab active" id="tab-available">Available Jobs</div>
+                    <div class="nav-tab" id="tab-my-deliveries">My Deliveries</div>
+                </div>
+
+                <div id="deliveries-content">
+                    <div id="available-list" class="delivery-list"></div>
+                    <div id="my-deliveries-list" class="delivery-list" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js';
+    import { getFirestore, doc, getDoc, updateDoc, collection, query, where, onSnapshot, runTransaction, serverTimestamp, getDocs } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2yF3_AdR-GFhkJudVQn5nMj2tjq7uRsA",
+      authDomain: "dump-money-cfd01.firebaseapp.com",
+      databaseURL: "https://dump-money-cfd01-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "dump-money-cfd01",
+      storageBucket: "dump-money-cfd01.appspot.com",
+      messagingSenderId: "589708288715",
+      appId: "1:589708288715:web:1031ab4eb2a767bf92314e",
+      measurementId: "G-8JPWPL06C0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentUser = null;
+    let availableUnsubscribe = null;
+    let myDeliveriesUnsubscribe = null;
+    let isLogin = true;
+
+    const pages = document.querySelectorAll('.page');
+    const showPage = (pageId) => pages.forEach(p => p.classList.toggle('active', p.id === pageId));
+    
+    onAuthStateChanged(auth, async (user) => {
+        try {
+            if (availableUnsubscribe) availableUnsubscribe();
+            if (myDeliveriesUnsubscribe) myDeliveriesUnsubscribe();
+
+            if (user) {
+                const q = query(collection(db, "deliveryBoys"), where("email", "==", user.email));
+                const querySnapshot = await getDocs(q);
+                
+                if (!querySnapshot.empty) {
+                    currentUser = { id: querySnapshot.docs[0].id, ...querySnapshot.docs[0].data() };
+                    document.getElementById('delivery-welcome-header').textContent = `Welcome, ${currentUser.name}!`;
+                    showPage('dashboard-page');
+                    listenForDeliveries();
+                } else {
+                    await signOut(auth); // Sign out if no matching delivery boy is found
+                }
+            } else {
+                currentUser = null;
+                showPage('auth-page');
+            }
+        } catch (error) {
+            console.error("Critical error during auth state change:", error);
+            if (auth.currentUser) {
+                await signOut(auth).catch(e => console.error("Sign out failed:", e));
+            }
+            showPage('auth-page');
+        }
+    });
+
+    document.getElementById('delivery-logout-button').addEventListener('click', () => signOut(auth));
+
+    const authForm = document.getElementById('auth-form');
+    const authToggleLink = document.getElementById('auth-toggle-link');
+
+    const toggleAuthMode = () => {
+        isLogin = !isLogin;
+        const errorEl = document.getElementById('auth-error');
+        errorEl.style.display = 'none';
+        authForm.reset();
+
+        document.getElementById('auth-title').textContent = isLogin ? 'Delivery Login' : 'Create Your Account';
+        document.getElementById('auth-subtitle').textContent = isLogin ? 'Welcome! Please sign in to view deliveries.' : 'Set a password for the email registered by your admin.';
+        document.getElementById('auth-button').textContent = isLogin ? 'Sign In' : 'Create Account';
+        document.getElementById('auth-toggle-text').textContent = isLogin ? "First time here? " : "Already have an account? ";
+        authToggleLink.textContent = isLogin ? 'Create Account' : 'Sign In';
+    };
+
+    authToggleLink.addEventListener('click', toggleAuthMode);
+
+    authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = e.target.email.value;
+        const password = e.target.password.value;
+        const errorEl = document.getElementById('auth-error');
+        const submitBtn = document.getElementById('auth-button');
+        errorEl.style.display = 'none';
+        submitBtn.disabled = true;
+
+        try {
+            if (isLogin) {
+                await signInWithEmailAndPassword(auth, email, password);
+            } else { // Signup logic
+                const q = query(collection(db, "deliveryBoys"), where("email", "==", email));
+                const snapshot = await getDocs(q);
+                if (snapshot.empty) {
+                    throw new Error("Your email is not registered by an admin.");
+                }
+                
+                const deliveryBoyDoc = snapshot.docs[0];
+                if (deliveryBoyDoc.data().authUid) {
+                    throw new Error("This account has already been created. Please log in instead.");
+                }
+
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                
+                await updateDoc(doc(db, "deliveryBoys", deliveryBoyDoc.id), {
+                    authUid: userCredential.user.uid
+                });
+            }
+        } catch (error) {
+            errorEl.textContent = error.message;
+            errorEl.style.display = 'block';
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+
+
+    const listenForDeliveries = () => {
+        // Listen for available jobs
+        const availableQuery = query(collection(db, "orders"), where("deliveryInfo.status", "==", "pending"));
+        availableUnsubscribe = onSnapshot(availableQuery, (snapshot) => {
+            const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderDeliveries(orders, 'available-list');
+        });
+
+        // Listen for my jobs
+        const myDeliveriesQuery = query(collection(db, "orders"), where("deliveryInfo.deliveryBoyId", "==", currentUser.id), where("deliveryInfo.status", "in", ["accepted", "picked_up"]));
+        myDeliveriesUnsubscribe = onSnapshot(myDeliveriesQuery, (snapshot) => {
+            const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderDeliveries(orders, 'my-deliveries-list');
+        });
+    }
+
+    const renderDeliveries = (orders, containerId) => {
+        const container = document.getElementById(containerId);
+        if (orders.length === 0) {
+            container.innerHTML = `<div class="empty-state"><p>No deliveries found.</p></div>`;
+            return;
+        }
+
+        container.innerHTML = orders.map(order => {
+            const { deliveryInfo, total } = order;
+            let actionsHtml = '';
+            if (deliveryInfo.status === 'pending') {
+                actionsHtml = `<button class="btn btn-primary" data-action="accept" data-id="${order.id}">Accept Job</button>`;
+            } else if (deliveryInfo.status === 'accepted') {
+                actionsHtml = `<button class="btn btn-primary" style="background-color: var(--warning-color);" data-action="pickup" data-id="${order.id}">Mark as Picked Up</button>`;
+            } else if (deliveryInfo.status === 'picked_up') {
+                actionsHtml = `<button class="btn btn-primary" style="background-color: var(--success-color);" data-action="deliver" data-id="${order.id}">Mark as Delivered</button>`;
+            }
+
+            const shopAddress = deliveryInfo.shopAddress || '';
+            const customerAddress = deliveryInfo.customerAddress || '';
+            const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(shopAddress)}&destination=${encodeURIComponent(customerAddress)}`;
+            
+            return `
+            <div class="delivery-card">
+                <h3>Order from ${deliveryInfo.shopName}</h3>
+                <div class="delivery-info">
+                    <div class="info-row"><span>Pickup:</span> <span>${shopAddress || 'N/A'}</span></div>
+                    <div class="info-row"><span>Deliver to:</span> <span>${customerAddress || 'N/A'}</span></div>
+                    <div class="info-row"><span>Total:</span> <span>₹${total.toFixed(2)}</span></div>
+                    ${deliveryInfo.status !== 'pending' ? `<div class="info-row"><span>Status:</span> <span><span class="status-badge status-${deliveryInfo.status}">${deliveryInfo.status.replace('_', ' ')}</span></span></div>` : ''}
+                </div>
+                ${ (shopAddress && customerAddress) ? `
+                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn" style="background-color: #f3f4f6; color: var(--text-color); width:100%; text-decoration:none; margin-top: 1rem;">
+                    🗺️ View Route on Map
+                </a>` : ''}
+                <div class="delivery-actions">${actionsHtml}</div>
+            </div>
+            `;
+        }).join('');
+    };
+
+    document.getElementById('deliveries-content').addEventListener('click', async e => {
+        const button = e.target.closest('button[data-action]');
+        if (!button) return;
+        
+        const { action, id } = button.dataset;
+        const orderRef = doc(db, 'orders', id);
+        button.disabled = true;
+
+        try {
+            if (action === 'accept') {
+                await runTransaction(db, async (transaction) => {
+                    const orderDoc = await transaction.get(orderRef);
+                    if (!orderDoc.exists() || orderDoc.data().deliveryInfo.status !== 'pending') {
+                        throw new Error("This job is no longer available.");
+                    }
+                    transaction.update(orderRef, {
+                        "deliveryInfo.status": "accepted",
+                        "deliveryInfo.deliveryBoyId": currentUser.id,
+                        "deliveryInfo.deliveryBoyName": currentUser.name,
+                    });
+                });
+                alert('Job accepted!');
+            } else if (action === 'pickup') {
+                await updateDoc(orderRef, { "deliveryInfo.status": "picked_up" });
+                alert('Order marked as picked up!');
+            } else if (action === 'deliver') {
+                await updateDoc(orderRef, { "deliveryInfo.status": "delivered", status: "Completed" });
+                alert('Order successfully delivered and completed!');
+            }
+        } catch (error) {
+            alert(`Action failed: ${error.message}`);
+            button.disabled = false;
+        }
+    });
+
+    // Tab switching logic
+    const tabs = document.querySelectorAll('.nav-tab');
+    const lists = document.querySelectorAll('.delivery-list');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            const targetListId = tab.id === 'tab-available' ? 'available-list' : 'my-deliveries-list';
+            lists.forEach(list => {
+                list.style.display = list.id === targetListId ? 'flex' : 'none';
+            });
+        });
+    });
+
+</script>
+
+<script src="./script.js"></script></body></html>
